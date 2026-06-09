@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Личный кабинет — НГТУ</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f6; min-height: 100vh; padding: 20px; }
+        .container { max-width: 900px; margin: 0 auto; }
+        .header { background: white; border-radius: 15px; padding: 20px 30px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 5px 20px rgba(0, 64, 133, 0.08); border-top: 4px solid #007bff; }
+        .header h1 { color: #004085; font-size: 24px; }
+        .logout-btn { background: #dc3545; color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .logout-btn:hover { background: #c82333; }
+        .section-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .section-card { background: white; padding: 15px; border-radius: 10px; text-align: center; box-shadow: 0 3px 10px rgba(0,0,0,0.05); transition: transform 0.3s; border: 1px solid #e9ecef; }
+        .section-card:hover { transform: translateY(-3px); border-color: #007bff; }
+        .section-card.full { background: #fff8f0; border: 2px solid #ff8c00; }
+        .section-name-card { font-weight: bold; margin-bottom: 5px; color: #004085; }
+        .section-schedule { font-size: 12px; color: #007bff; margin-bottom: 8px; font-weight: 500; }
+        .section-count { font-size: 24px; font-weight: bold; color: #007bff; }
+        .section-limit { font-size: 12px; color: #6c757d; }
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-btn { flex: 1; min-width: 150px; padding: 15px; background: white; border: 2px solid #e9ecef; border-radius: 10px; cursor: pointer; font-weight: bold; transition: 0.3s; color: #495057; }
+        .tab-btn.active { background: #007bff; color: white; border-color: #007bff; }
+        .tab-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .tab-content { background: white; border-radius: 15px; padding: 25px; box-shadow: 0 5px 20px rgba(0, 64, 133, 0.08); display: none; }
+        .tab-content.active { display: block; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; color: #004085; font-weight: 500; }
+        .form-group input, .form-group select { width: 100%; padding: 12px; border: 2px solid #dee2e6; border-radius: 8px; font-size: 16px; }
+        .form-group input:focus, .form-group select:focus { outline: none; border-color: #007bff; }
+        .form-group input:disabled { background: #f8f9fa; color: #6c757d; }
+        .btn { padding: 12px 25px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s; font-size: 14px; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-primary:hover { background: #0056b3; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-success:hover { background: #218838; }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .application-card { border: 1px solid #e9ecef; border-radius: 10px; padding: 20px; margin-bottom: 15px; background: #fafbfc; border-left: 4px solid #007bff; }
+        .status-badge { padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: bold; display: inline-block; text-transform: uppercase; }
+        .status-new { background: #fff3cd; color: #856404; }
+        .status-pending { background: #cce5ff; color: #004085; }
+        .status-confirmed { background: #d4edda; color: #155724; }
+        .status-rejected { background: #f8d7da; color: #721c24; }
+        .status-review { background: #ff8c00; color: white; }
+        .file-upload { border: 2px dashed #ced4da; padding: 25px; text-align: center; border-radius: 10px; margin: 15px 0; background: #f8f9fa; }
+        .file-upload input[type="file"] { margin-bottom: 10px; }
+        .error { color: #dc3545; margin: 10px 0; font-weight: 500; }
+        .success { color: #28a745; margin: 10px 0; font-weight: 500; }
+        .empty-state { text-align: center; padding: 40px; color: #6c757d; }
+        .empty-state .icon { font-size: 48px; margin-bottom: 15px; }
+
+        /* ===== ИНСТРУКЦИЯ ПО ОПЛАТЕ ===== */
+        .payment-block {
+            margin-top: 15px;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 2px solid #e0a800;
+            box-shadow: 0 4px 15px rgba(255, 140, 0, 0.15);
+        }
+        .payment-header {
+            background: linear-gradient(135deg, #ff8c00, #e07b00);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .payment-header h4 { font-size: 17px; margin: 0; }
+        .payment-header .payment-icon { font-size: 24px; }
+
+        .payment-amount-box {
+            background: white;
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border-bottom: 1px solid #f1f1f1;
+        }
+        .payment-amount-label { font-size: 14px; color: #6c757d; }
+        .payment-amount-value { font-size: 32px; font-weight: bold; color: #dc3545; line-height: 1; }
+        .payment-course-badge {
+            margin-left: auto;
+            background: #fff3cd;
+            color: #856404;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .payment-terminal-info {
+            background: #f8f9fa;
+            padding: 18px 20px;
+            border-bottom: 1px solid #f1f1f1;
+        }
+        .payment-terminal-title {
+            font-weight: 700;
+            color: #004085;
+            font-size: 14px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .payment-path {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+        }
+        .path-step {
+            background: white;
+            border: 1px solid #dee2e6;
+            border-radius: 6px;
+            padding: 5px 12px;
+            color: #004085;
+            font-weight: 500;
+        }
+        .path-arrow {
+            color: #007bff;
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .payment-fields {
+            background: white;
+            padding: 18px 20px;
+        }
+        .payment-field-title {
+            font-weight: 700;
+            color: #004085;
+            font-size: 14px;
+            margin-bottom: 12px;
+        }
+        .payment-field-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid #f1f1f1;
+            font-size: 14px;
+        }
+        .payment-field-row:last-child { border-bottom: none; }
+        .payment-field-label {
+            color: #6c757d;
+            min-width: 160px;
+            flex-shrink: 0;
+        }
+        .payment-field-value {
+            color: #212529;
+            font-weight: 500;
+        }
+
+        .payment-warning {
+            background: #fff3cd;
+            border-left: 4px solid #ff8c00;
+            padding: 12px 16px;
+            margin: 0;
+            font-size: 13px;
+            color: #856404;
+            line-height: 1.5;
+        }
+        .payment-warning strong { display: block; margin-bottom: 4px; }
+
+        .payment-cash-note {
+            background: #e8f4ff;
+            border-left: 4px solid #007bff;
+            padding: 10px 16px;
+            font-size: 13px;
+            color: #004085;
+        }
+
+        /* Ожидание в очереди */
+        .waitlist-banner {
+            background: linear-gradient(135deg, #fff3cd, #ffe8a1);
+            border: 2px solid #ff8c00;
+            border-radius: 12px;
+            padding: 15px 20px;
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .waitlist-banner .wait-icon { font-size: 30px; }
+        .waitlist-banner p { font-size: 14px; color: #856404; line-height: 1.5; margin: 0; }
+        .waitlist-banner strong { display: block; font-size: 15px; margin-bottom: 3px; color: #6d4c00; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>👨‍🎓 Личный кабинет</h1>
+        <button class="logout-btn" onclick="logout()">🚪 Выйти</button>
+    </div>
+
+    <div class="section-stats" id="section-stats">
+        <div class="section-card"><div class="section-name-card">Загрузка...</div></div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('my-apps', this)">📋 Мои заявки</button>
+        <button class="tab-btn" onclick="switchTab('new-app', this)">➕ Новая заявка</button>
+        <button class="tab-btn" id="receipt-tab" onclick="switchTab('receipt', this)" disabled>💰 Загрузить чек</button>
+    </div>
+
+    <div id="my-apps" class="tab-content active">
+        <div id="apps-loading" class="empty-state"><div class="icon">⏳</div><p>Загрузка заявок...</p></div>
+        <div id="apps-list"></div>
+    </div>
+
+    <div id="new-app" class="tab-content">
+        <div class="form-group"><label>ФИО</label><input type="text" id="app-name" readonly></div>
+        <div class="form-group">
+            <label>Секция</label>
+            <select id="app-section"><option value="">Загрузка секций...</option></select>
+            <small id="section-availability" style="color: #6c757d; display: block; margin-top: 5px;"></small>
+        </div>
+        <div class="form-group">
+            <label>Курс обучения</label>
+            <select id="app-course" onchange="updatePaymentPreview()">
+                <option value="1">1 курс — 6 000 руб. - 30 занятий</option>
+                <option value="2">2 курс — 6 000 руб. - 30 занятий</option>
+                <option value="3">3 курс — 2 800 руб. - 14 занятий</option>
+                
+            </select>
+            <small style="color: #6c757d; display: block; margin-top: 5px;">Стоимость зависит от курса. Оплата через терминал Газпромбанка.</small>
+        </div>
+
+        <!-- Превью суммы при выборе курса -->
+        <div id="payment-preview" style="background:#f0f7ff;border:2px solid #007bff;border-radius:10px;padding:15px 20px;margin-bottom:20px;display:flex;align-items:center;gap:12px">
+            <span style="font-size:28px">💳</span>
+            <div>
+                <div style="font-size:13px;color:#6c757d">Стоимость за год</div>
+                <div id="preview-amount" style="font-size:26px;font-weight:bold;color:#dc3545">6 000 руб.</div>
+            </div>
+            <div style="margin-left:auto;font-size:12px;color:#6c757d;text-align:right">Оплата через<br>терминал<br>Газпромбанка</div>
+        </div>
+
+        <button class="btn btn-primary" onclick="submitApplication()">📤 Подать заявку</button>
+        <div id="app-result"></div>
+    </div>
+
+    <div id="receipt" class="tab-content">
+        <div id="receipt-info"><p style="color: #6c757d;">Выберите заявку со статусом «Ожидает оплаты», чтобы загрузить чек.</p></div>
+        <div id="receipt-form" style="display: none;">
+            <div class="form-group"><label>Заявка</label><select id="receipt-app-select"></select></div>
+            <div class="file-upload">
+                <input type="file" id="receipt-file" accept=".jpg,.jpeg,.png,.pdf">
+                <p style="margin-top: 10px; color: #6c757d; font-size: 13px;">Допустимые форматы: JPG, PNG, PDF (макс. 10 МБ)</p>
+            </div>
+            <button class="btn btn-success" onclick="uploadReceipt()">📤 Загрузить чек</button>
+            <div id="receipt-result"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const user = JSON.parse(localStorage.getItem('ngtu_user') || 'null');
+    if (!user || user.role?.toLowerCase() !== 'student') { window.location.href = '/'; }
+    document.getElementById('app-name').value = user.full_name || user.username;
+
+    const SECTION_ICONS = {
+        'баскетбол': '🏀', 'волейбол': '🏐', 'футбол': '⚽', 'плавание': '🏊',
+        'теннис': '🎾', 'бокс': '🥊', 'борьба': '🤼', 'легкая атлетика': '🏃',
+        'гимнастика': '🤸', 'шахматы': '♟️', 'бадминтон': '🏸', 'настольный теннис': '🏓'
+    };
+    function getSectionIcon(name) { return SECTION_ICONS[name.toLowerCase()] || '🏆'; }
+
+    function getPaymentAmount(courseYear) {
+        return parseInt(courseYear) === 3 ? 2800 : 6000;
+    }
+
+    function updatePaymentPreview() {
+        const course = document.getElementById('app-course').value;
+        const amount = getPaymentAmount(course);
+        document.getElementById('preview-amount').textContent = amount.toLocaleString('ru') + ' руб.';
+    }
+
+    function buildPaymentBlock(courseYear, studentName) {
+        const amount = getPaymentAmount(courseYear);
+        const amountFormatted = amount.toLocaleString('ru');
+        const cashAmount = amount === 6000 ? '6 100' : '2 900'; // с учётом комиссии для наличных
+        const courseLabel = parseInt(courseYear) === 3 ? '3 курс (сокращённое)' : `${courseYear} курс`;
+
+        return `
+        <div class="payment-block">
+            <div class="payment-header">
+                <span class="payment-icon">🏦</span>
+                <h4>Инструкция по оплате — Терминал Газпромбанка</h4>
+            </div>
+
+            <div class="payment-amount-box">
+                <div>
+                    <div class="payment-amount-label">Сумма платежа</div>
+                    <div class="payment-amount-value">${amountFormatted} руб.</div>
+                </div>
+                <span class="payment-course-badge">${courseLabel}</span>
+            </div>
+
+            <div class="payment-terminal-info">
+                <div class="payment-terminal-title">🖥️ Оплата по карте — путь в меню терминала:</div>
+                <div class="payment-path">
+                    <span class="path-step">Оплата услуг</span>
+                    <span class="path-arrow">→</span>
+                    <span class="path-step">Образование</span>
+                    <span class="path-arrow">→</span>
+                    <span class="path-step">НГТУ им. Р.Е. Алексеева</span>
+                    <span class="path-arrow">→</span>
+                    <span class="path-step">Далее</span>
+                    <span class="path-arrow">→</span>
+                    <span class="path-step">Услуги спорткафедры</span>
+                </div>
+            </div>
+
+            <div class="payment-fields">
+                <div class="payment-field-title">📝 Заполните поля в терминале:</div>
+                <div class="payment-field-row">
+                    <span class="payment-field-label">ФИО учащегося:</span>
+                    <span class="payment-field-value">${escapeHtml(studentName)} <span style="color:#6c757d;font-weight:normal;font-size:12px">(регистр не важен)</span></span>
+                </div>
+                <div class="payment-field-row">
+                    <span class="payment-field-label">ФИО плательщика:</span>
+                    <span class="payment-field-value">${escapeHtml(studentName)} <span style="color:#6c757d;font-weight:normal;font-size:12px">(если платёж за себя)</span></span>
+                </div>
+                <div class="payment-field-row">
+                    <span class="payment-field-label">Сумма платежа:</span>
+                    <span class="payment-field-value" style="color:#dc3545;font-size:16px;font-weight:700">${amountFormatted},00 руб. — вводить строго по договору!</span>
+                </div>
+            </div>
+
+            <div class="payment-warning">
+                <strong>💳 Оплата по карте:</strong>
+                Банковская комиссия будет списана автоматически с вашей карты сверх суммы.
+            </div>
+
+            <div class="payment-cash-note">
+                💵 <strong>Оплата наличными:</strong> вносите с учётом комиссии — например, вместо ${amountFormatted} руб. внесите <strong>${cashAmount} руб.</strong> Сдача будет зачислена на ваш телефон.
+            </div>
+        </div>`;
+    }
+
+    function escapeHtml(str) {
+        if (typeof str !== 'string') return str;
+        return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function logout() { localStorage.removeItem('ngtu_user'); window.location.href = '/'; }
+
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+        if (btn) btn.classList.add('active');
+        if (tabId === 'my-apps') loadApplications();
+        if (tabId === 'new-app') loadSectionStats();
+        if (tabId === 'receipt') prepareReceiptTab();
+    }
+
+    async function loadSectionStats() {
+        const container = document.getElementById('section-stats');
+        const select = document.getElementById('app-section');
+        container.innerHTML = '<div class="section-card"><div class="section-name-card">Загрузка...</div></div>';
+        select.innerHTML = '<option value="">Загрузка секций...</option>';
+        try {
+            const res = await fetch('/api/sections/stats');
+            const data = await res.json();
+            if (!data.success || !data.sections || data.sections.length === 0) {
+                container.innerHTML = '<p style="color:#6c757d;text-align:center;padding:20px;grid-column:1/-1">Нет доступных секций</p>';
+                select.innerHTML = '<option value="">Нет доступных секций</option>';
+                return;
+            }
+            container.innerHTML = '';
+            select.innerHTML = '<option value="">Выберите секцию</option>';
+            data.sections.forEach(sec => {
+                const card = document.createElement('div');
+                card.className = `section-card ${sec.isFull ? 'full' : ''}`;
+                const icon = getSectionIcon(sec.name);
+                card.innerHTML = `
+                    <div class="section-name-card">${icon} ${sec.name}</div>
+                    <div class="section-schedule">${sec.schedule_info ? '🕒 ' + sec.schedule_info : '🕒 Расписание уточняется'}</div>
+                    <div class="section-count">${sec.enrolled}/${sec.capacity}</div>
+                    <div class="section-limit" style="color:${sec.isFull ? '#ff8c00' : '#28a745'}">
+                        ${sec.isFull ? '⚠️ Мест нет (заявка на рассмотрение)' : sec.available + ' мест'}
+                    </div>`;
+                container.appendChild(card);
+
+                const option = document.createElement('option');
+                option.value = sec.name;
+                option.textContent = `${icon} ${sec.name} (${sec.schedule_info || 'Без расписания'}) — ${sec.enrolled}/${sec.capacity}`;
+                if (sec.isFull) option.textContent += ' [Мест нет]';
+                select.appendChild(option);
+            });
+        } catch (e) {
+            container.innerHTML = '<p style="color:#dc3545;grid-column:1/-1;">Ошибка загрузки</p>';
+            select.innerHTML = '<option value="">Ошибка загрузки</option>';
+        }
+    }
+
+    async function loadApplications() {
+        const container = document.getElementById('apps-list');
+        const loading = document.getElementById('apps-loading');
+        if (!user.phone) {
+            loading.style.display = 'none';
+            container.innerHTML = '<p class="error">⚠️ В вашем профиле не указан телефон.</p>';
+            return;
+        }
+        loading.style.display = 'block';
+        container.innerHTML = '';
+        try {
+            const res = await fetch('/api/applications/find', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ phone: user.phone })
+            });
+            const data = await res.json();
+            loading.style.display = 'none';
+            if (!data.success || !data.applications.length) {
+                container.innerHTML = `<div class="empty-state"><div class="icon">📭</div><p>У вас пока нет заявок</p><button class="btn btn-primary" onclick="switchTab('new-app', document.querySelectorAll('.tab-btn')[1])" style="margin-top:15px">➕ Подать заявку</button></div>`;
+                return;
+            }
+            container.innerHTML = '';
+            let hasPending = false;
+
+            for (const app of data.applications) {
+                if (app.status && app.status.toLowerCase().includes('ожидает') && app.status.toLowerCase().includes('оплаты')) {
+                hasPending = true;
+                }
+                let statusClass = 'status-new';
+                const st = app.status || '';
+                if (st.includes('рассмотрении')) statusClass = 'status-review';
+                else if (st.includes('Ожидает')) statusClass = 'status-pending';
+                else if (st.includes('Подтверждено') || st.includes('Завершено')) statusClass = 'status-confirmed';
+                else if (st.includes('Отклонено')) statusClass = 'status-rejected';
+                else if (st.includes('ожидания')) statusClass = 'status-review';
+
+                // Блок ожидания
+                let extraBlock = '';
+                if (app.status === 'На рассмотрении' || app.status === 'В списке ожидания') {
+                    extraBlock = `
+                        <div class="waitlist-banner">
+                            <span class="wait-icon">⏳</span>
+                            <p><strong>Вы в листе ожидания</strong>Секция заполнена. Ваша заявка принята и будет рассмотрена администратором при появлении свободных мест.</p>
+                        </div>`;
+                }
+
+                // Блок оплаты с инструкцией
+                let paymentBlock = '';
+                if (app.status && app.status.toLowerCase().includes('ожидает') && app.status.toLowerCase().includes('оплаты')) {
+    // Пытаемся определить курс из хранилища, иначе показываем по умолчанию 1 курс
+    const appId = app.db_id || app.id.replace('#','');
+    const storedCourse = localStorage.getItem(`course_${appId}`) || '1';
+    paymentBlock = buildPaymentBlock(storedCourse, user.full_name || user.username);
+}
+
+                const card = document.createElement('div');
+                card.className = 'application-card';
+                card.innerHTML = `
+                    <div style="display:flex;justify-content:space-between;align-items:start;margin-bottom:10px">
+                        <strong style="font-size:18px;color:#004085">${escapeHtml(app.id)}</strong>
+                        <span class="status-badge ${statusClass}">${escapeHtml(app.status)}</span>
+                    </div>
+                    <p><strong>Секция:</strong> ${escapeHtml(app.section)}</p>
+                    <p><strong>Дата:</strong> ${escapeHtml(app.date || '—')}</p>
+                    ${app.receipt_url ? '<p style="color:#28a745;font-weight:500;margin-top:8px">✅ Чек загружен</p>' : ''}
+                    ${extraBlock}${paymentBlock}`;
+                container.appendChild(card);
+            }
+            document.getElementById('receipt-tab').disabled = !hasPending;
+        } catch (e) {
+            loading.style.display = 'none';
+            container.innerHTML = '<p class="error">❌ Ошибка загрузки заявок</p>';
+        }
+    }
+
+    async function submitApplication() {
+        const section = document.getElementById('app-section').value;
+        const name = document.getElementById('app-name').value;
+        const phone = user.phone || '';
+        const courseYear = document.getElementById('app-course').value;
+        const result = document.getElementById('app-result');
+        if (!section) { result.innerHTML = '<span class="error">Выберите секцию</span>'; return; }
+        if (!name || !phone) { result.innerHTML = '<span class="error">Ошибка: проверьте данные профиля</span>'; return; }
+        result.innerHTML = '';
+        try {
+            const res = await fetch('/api/applications/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ student_name: name, phone, section, course_year: courseYear })
+            });
+            const data = await res.json();
+            if (data.success) {
+                // Сохраняем курс для корректного отображения суммы в инструкции
+                if (data.applicationId) {
+                    localStorage.setItem(`course_${data.applicationId}`, courseYear);
+                }
+                result.innerHTML = `<span class="success">✅ ${escapeHtml(data.message)}</span>`;
+                setTimeout(() => { switchTab('my-apps', document.querySelectorAll('.tab-btn')[0]); loadApplications(); }, 2000);
+            } else {
+                result.innerHTML = `<span class="error">❌ ${escapeHtml(data.error)}</span>`;
+            }
+        } catch (e) { result.innerHTML = '<span class="error">❌ Ошибка сети</span>'; }
+    }
+
+    async function prepareReceiptTab() {
+        const info = document.getElementById('receipt-info');
+        const form = document.getElementById('receipt-form');
+        if (!user.phone) {
+            info.innerHTML = '<p class="error">⚠️ Телефон не указан</p>'; info.style.display = 'block'; form.style.display = 'none'; return;
+        }
+        try {
+            const res = await fetch('/api/applications/find', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone: user.phone })
+            });
+            const data = await res.json();
+            const pending = data.applications?.filter(a => a.status === 'Ожидает оплаты' && !a.has_receipt) || [];
+            if (pending.length === 0) {
+                info.style.display = 'block'; form.style.display = 'none';
+                info.innerHTML = data.applications?.length > 0 ? '<p>✅ У вас нет заявок, ожидающих чек</p>' : '<p>📭 Подайте заявку, чтобы загрузить чек</p>';
+                return;
+            }
+            info.style.display = 'none'; form.style.display = 'block';
+            const select = document.getElementById('receipt-app-select');
+            select.innerHTML = '';
+            pending.forEach(app => {
+                const opt = document.createElement('option');
+                opt.value = app.db_id || app.id.replace('#', '');
+                opt.textContent = `${app.id} — ${app.section}`;
+                select.appendChild(opt);
+            });
+        } catch (e) {
+            info.innerHTML = '<p class="error">Ошибка загрузки</p>'; info.style.display = 'block'; form.style.display = 'none';
+        }
+    }
+
+    async function uploadReceipt() {
+        const appId = document.getElementById('receipt-app-select').value;
+        const fileInput = document.getElementById('receipt-file');
+        const file = fileInput.files[0];
+        const result = document.getElementById('receipt-result');
+        if (!appId || !file) { result.innerHTML = '<span class="error">Выберите заявку и файл</span>'; return; }
+        result.innerHTML = '';
+        const formData = new FormData();
+        formData.append('receipt', file);
+        try {
+            const res = await fetch(`/api/applications/${appId}/receipt/upload`, { method: 'POST', body: formData });
+            const data = await res.json();
+            if (data.success) {
+                result.innerHTML = '<span class="success">✅ Чек загружен!</span>';
+                fileInput.value = '';
+                setTimeout(() => switchTab('my-apps', document.querySelectorAll('.tab-btn')[0]), 1500);
+            } else {
+                result.innerHTML = `<span class="error">❌ ${escapeHtml(data.error)}</span>`;
+            }
+        } catch (e) { result.innerHTML = '<span class="error">❌ Ошибка сети</span>'; }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => { loadSectionStats(); loadApplications(); });
+</script>
+</body>
+</html>
